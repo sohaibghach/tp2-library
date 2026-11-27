@@ -1,0 +1,103 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide circle
+
+enum CopyStatus {
+  AVAILABLE
+  BORROWED
+  LOST
+}
+
+abstract class Member {
+  - memberNumber : String
+  - name : String
+  - email : String
+  - loans : List<Loan>
+  - reservations : List<Reservation>
+  + {abstract} maxLoans() : int
+  + canBorrow() : boolean
+  + borrow(copy : Copy, date : LocalDate) : Loan
+  + reserve(book : Book, date : LocalDate) : Reservation
+  + getLoans() : List<Loan>
+  + getReservations() : List<Reservation>
+}
+
+class StudentMember {
+  - level : String
+  + maxLoans() : int
+}
+
+class TeacherMember {
+  - department : String
+  + maxLoans() : int
+}
+
+class Loan {
+  - loanDate : LocalDate
+  - dueDate : LocalDate
+  - returnDate : LocalDate
+  + isLate(today : LocalDate) : boolean
+  + close(date : LocalDate) : void
+}
+
+class Copy {
+  - inventoryNumber : String
+  - status : CopyStatus
+  - book : Book
+  - loans : List<Loan>
+  + isAvailable() : boolean
+  + getCurrentLoan() : Loan
+  + markLost() : void
+  + getBook() : Book
+  + getLoans() : List<Loan>
+}
+
+class Reservation {
+  - date : LocalDate
+  - member : Member
+  - book : Book
+  + getDate() : LocalDate
+  + getMember() : Member
+  + getBook() : Book
+}
+
+class Book {
+  - isbn : String
+  - title : String
+  - year : int
+  - authors : List<Author>
+  - copies : List<Copy>
+  - reservations : List<Reservation>
+  + addAuthor(author : Author) : void
+  + availableCopies() : int
+  + firstReservation() : Reservation
+  + getAuthors() : List<Author>
+  + getCopies() : List<Copy>
+  + getReservations() : List<Reservation>
+}
+
+class Author {
+  - name : String
+  - books : List<Book>
+  ~ addBook(book : Book) : void
+  + getBooks() : List<Book>
+}
+
+Member <|-- StudentMember
+Member <|-- TeacherMember
+
+Member "1" --> "loans 0..*" Loan
+Loan "0..*" --> "member 1" Member
+Loan "0..*" --> "copy 1" Copy
+Copy "1" --> "loans 0..*" Loan
+
+Member "1" --> "reservations 0..*" Reservation
+Reservation "0..*" --> "member 1" Member
+Reservation "0..*" --> "book 1" Book
+Book "1" --> "reservations 0..*" Reservation
+
+Copy "copies 0..*" --> "book 1" Book
+Book "1" --> "copies 0..*" Copy
+
+Book "books 0..*" <--> "authors 1..*" Author
+@enduml

@@ -50,12 +50,9 @@ class ModelTest {
         assertEquals(1, s1.getLoans().size());
         assertEquals(1, b1.availableCopies() + 1);
 
-        // Not late on due date
         assertFalse(loan.isLate(LocalDate.of(2026, 10, 15)));
-        // Late after due date
         assertTrue(loan.isLate(LocalDate.of(2026, 10, 16)));
 
-        // Return copy on time
         loan.close(LocalDate.of(2026, 10, 15));
         assertEquals(CopyStatus.AVAILABLE, c1.getStatus());
         assertTrue(c1.isAvailable());
@@ -72,7 +69,6 @@ class ModelTest {
 
         assertEquals(10, t1.maxLoans());
 
-        // Student cannot borrow more than 5 copies
         for (int i = 1; i <= 5; i++) {
             Copy c = new Copy("c-00" + i, b1);
             s1.borrow(c, LocalDate.of(2026, 10, 1));
@@ -82,7 +78,6 @@ class ModelTest {
         Copy extraCopy = new Copy("c-006", b1);
         assertThrows(IllegalStateException.class, () -> s1.borrow(extraCopy, LocalDate.of(2026, 10, 1)));
 
-        // Reservation order (oldest date first)
         Reservation rLater = t1.reserve(b1, LocalDate.of(2026, 10, 5));
         Reservation rEarlier = s1.reserve(b1, LocalDate.of(2026, 10, 2));
 
@@ -173,5 +168,23 @@ class ModelTest {
         assertEquals(1, b1.availableCopies());
         assertFalse(loan1.isLate(LocalDate.of(2026, 10, 10)));
         assertTrue(loan2.isLate(LocalDate.of(2026, 10, 20)));
+    }
+
+    @Test
+    void testUnmodifiableListsReturnedByGetters() {
+        Author a1 = new Author("Author 1");
+        Book b1 = new Book("978-0-00-000001-1", "Software Engineering", 2016, a1);
+        Copy c1 = new Copy("c-001", b1);
+        StudentMember s1 = new StudentMember("M-01", "Student 1", "s1@example.org", "L3");
+        Loan loan = s1.borrow(c1, LocalDate.of(2026, 10, 1));
+        Reservation res = s1.reserve(b1, LocalDate.of(2026, 10, 2));
+
+        assertThrows(UnsupportedOperationException.class, () -> b1.getAuthors().add(a1));
+        assertThrows(UnsupportedOperationException.class, () -> b1.getCopies().add(c1));
+        assertThrows(UnsupportedOperationException.class, () -> b1.getReservations().add(res));
+        assertThrows(UnsupportedOperationException.class, () -> a1.getBooks().add(b1));
+        assertThrows(UnsupportedOperationException.class, () -> c1.getLoans().add(loan));
+        assertThrows(UnsupportedOperationException.class, () -> s1.getLoans().add(loan));
+        assertThrows(UnsupportedOperationException.class, () -> s1.getReservations().add(res));
     }
 }
